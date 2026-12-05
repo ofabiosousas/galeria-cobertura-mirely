@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Galeria de Seleção de Fotos</title>
+
+  <!-- Tipografia editorial -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', "Georgia", "serif"],
+            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+          },
+          colors: {
+            gallery: {
+              bg: "#0c0d0f",
+              surface: "#141518",
+              elevated: "#1b1d22",
+              border: "#272930",
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Configuração do ensaio e lista de fotos (compatível com GitHub Pages e file://) -->
+  <script src="config.js"></script>
+  <script src="fotos.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html,
+    body {
+      background-color: #0c0d0f;
+      color: #f5f5f4;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: none;
+    }
+
+    /* Contraste obrigatório para todos os inputs e textareas */
+    input.editorial-input,
+    textarea.editorial-input {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      caret-color: #f8fafc;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input.editorial-input::placeholder,
+    textarea.editorial-input::placeholder {
+      color: #94a3b8;
+      opacity: 1;
+    }
+
+    input.editorial-input:focus,
+    textarea.editorial-input:focus {
+      outline: none;
+      border-color: #94a3b8;
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18);
+    }
+
+    input.editorial-input:-webkit-autofill,
+    input.editorial-input:-webkit-autofill:hover,
+    input.editorial-input:-webkit-autofill:focus,
+    input.editorial-input:-webkit-autofill:active,
+    textarea.editorial-input:-webkit-autofill,
+    textarea.editorial-input:-webkit-autofill:hover,
+    textarea.editorial-input:-webkit-autofill:focus,
+    textarea.editorial-input:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+      -webkit-text-fill-color: #f8fafc !important;
+      caret-color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    /* Proteção das prévias contra clique direito, arraste e salvar no celular */
+    .protected-photo-area {
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .protected-photo-img {
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Marca d'água diagonal translúcida via CSS */
+    .watermark-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 10;
+    }
+
+    .watermark-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      white-space: nowrap;
+      transform: rotate(-28deg);
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.24);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .watermark-grid .watermark-row {
+      font-size: 0.62rem;
+    }
+
+    @media (min-width: 640px) {
+      .watermark-grid .watermark-row {
+        font-size: 0.72rem;
+      }
+    }
+
+    .watermark-lightbox .watermark-row {
+      font-size: 0.85rem;
+      gap: 4rem;
+      color: rgba(255, 255, 255, 0.22);
+    }
+
+    @media (min-width: 768px) {
+      .watermark-lightbox .watermark-row {
+        font-size: 1.05rem;
+        gap: 5rem;
+      }
+    }
+
+    /* Animação sutil de seleção e modais */
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .animate-heart-pop {
+      animation: heartPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    /* Scrollbar discreta no dark mode */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0d0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272930;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f424d;
+    }
+
+    /* Safe area inferior para iPhones/celulares com barra gestual */
+    .pb-safe {
+      padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gallery-bg text-stone-100 selection:bg-rose-500/30 selection:text-white">
+
+  <!-- ==================== TELA DE ACESSO (SENHA) ==================== -->
+  <section
+    id="tela-acesso"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-gallery-bg overflow-y-auto"
+    aria-label="Acesso à galeria"
+  >
+    <!-- Fundo editorial sutil com foto desfocada -->
+    <div id="capa-backdrop" class="absolute inset-0 bg-cover bg-center opacity-20 blur-2xl scale-110 pointer-events-none"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-gallery-bg/85 to-gallery-bg pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md rounded-2xl border border-gallery-border/90 bg-gallery-surface/90 backdrop-blur-xl p-7 sm:p-9 shadow-2xl animate-fade-in">
+      <div class="text-center mb-7">
+        <div class="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-stone-700/80 bg-gallery-elevated text-stone-300">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+          </svg>
+        </div>
+
+        <p id="acesso-fotografo" class="text-[11px] font-medium uppercase tracking-[0.26em] text-stone-400"></p>
+        <h1 id="acesso-cliente" class="mt-2 font-serif text-4xl sm:text-[2.65rem] font-medium leading-tight text-stone-100"></h1>
+        <div class="mx-auto mt-4 h-px w-12 bg-stone-700"></div>
+        <p class="mt-4 text-sm text-stone-400">
+          Digite a senha enviada pelo fotógrafo para acessar sua galeria privada.
+        </p>
+      </div>
+
+      <form id="form-acesso" class="space-y-4" novalidate>
+        <div>
+          <label for="input-senha" class="block text-xs font-medium uppercase tracking-wider text-stone-300 mb-2">
+            Senha / PIN de Acesso
+          </label>
+          <div class="relative">
+            <input
+              id="input-senha"
+              type="password"
+              inputmode="text"
+              autocomplete="current-password"
+              placeholder="Digite sua senha"
+              class="editorial-input w-full rounded-xl px-4 py-3.5 pr-12 text-base tracking-widest"
+              required
+            />
+            <button
+              type="button"
+              id="btn-toggle-senha"
+              class="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-slate-200 transition"
+              aria-label="Mostrar ou ocultar senha"
+            >
+              <svg id="icone-olho-abrir" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <svg id="icone-olho-fechar" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+          <p id="erro-senha" class="hidden mt-2 text-xs text-rose-400" role="alert">
+            Senha incorreta. Confira o código enviado e tente novamente.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-stone-100 hover:bg-white active:scale-[0.99] px-5 py-3.5 text-sm font-semibold tracking-wide text-stone-950 transition shadow-lg"
+        >
+          Acessar Galeria
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-[11px] text-stone-500">
+        Galeria de Seleção de Fotos • Suas escolhas são salvas automaticamente
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+  <div id="app-galeria" class="hidden min-h-screen flex flex-col">
+    <!-- Cabeçalho fixo limpo -->
+    <header class="sticky top-0 z-30 border-b border-gallery-border/80 bg-gallery-bg/92 backdrop-blur-md">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p id="header-fotografo" class="text-[11px] font-medium uppercase tracking-[0.24em] text-stone-400"></p>
+            <h1 id="header-cliente" class="mt-0.5 font-serif text-2xl sm:text-3xl font-medium tracking-tight text-stone-100"></h1>
+          </div>
+
+          <!-- Abas de Filtro -->
+          <nav
+            class="flex flex-wrap items-center gap-1.5 pb-0.5"
+            role="tablist"
+            aria-label="Filtrar fotos"
+          >
+            <button
+              type="button"
+              data-filtro="todas"
+              role="tab"
+              aria-selected="true"
+              class="filtro-tab shrink-0 rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-medium transition border"
+            >
+              Todas (<span id="count-todas">0</span>)
+            </button>
+            <button
+              type="button"
+              data-filtro="selecionadas"
+              role="tab"
+              aria-selected="false"
+              class="filtro-tab shrink-0 rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-medium transition border"
+            >
+              Selecionadas (<span id="count-selecionadas">0</span>)
+            </button>
+            <button
+              type="button"
+              data-filtro="nao-selecionadas"
+              role="tab"
+              aria-selected="false"
+              class="filtro-tab shrink-0 rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-medium transition border"
+            >
+              Não selecionadas (<span id="count-nao-selecionadas">0</span>)
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Grade de Fotos -->
+    <main class="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-32 sm:pb-28">
+      <!-- Dica sutil de uso -->
+      <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-xs text-stone-400 px-1">
+        <p>Toque no coração para selecionar ou na foto para ampliar e adicionar observações.</p>
+        <span id="badge-pacote-info" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-400"></span>
+      </div>
+
+      <!-- Grid Responsivo: 2 colunas no celular, 3 em tablet, 4 no desktop -->
+      <div
+        id="grid-fotos"
+        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"
+        aria-live="polite"
+      ></div>
+
+      <!-- Estado vazio para filtros -->
+      <div
+        id="estado-vazio"
+        class="hidden my-16 flex flex-col items-center justify-center text-center px-4"
+      >
+        <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-gallery-border bg-gallery-surface text-stone-400">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+        </div>
+        <h2 id="vazio-titulo" class="text-base font-medium text-stone-200">Nenhuma foto nesta aba</h2>
+        <p id="vazio-subtitulo" class="mt-1 max-w-sm text-sm text-stone-400"></p>
+        <button
+          type="button"
+          id="btn-ver-todas"
+          class="mt-5 rounded-full border border-stone-700 bg-gallery-elevated px-4 py-2 text-xs font-medium text-stone-200 hover:bg-stone-800 transition"
+        >
+          Ver todas as fotos
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== BARRA FIXA INFERIOR ==================== -->
+    <footer
+      id="barra-inferior"
+      class="fixed bottom-0 inset-x-0 z-30 border-t border-gallery-border bg-gallery-surface/95 backdrop-blur-xl shadow-[0_-12px_32px_rgba(0,0,0,0.45)]"
+    >
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 pb-safe">
+        <div class="flex items-center justify-between gap-3 sm:gap-6">
+          <!-- Contador + Upsell Automático -->
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p id="contador-pacote" class="text-sm sm:text-base font-medium text-stone-100 tabular-nums">
+                0 de 15 fotos do pacote
+              </p>
+              <span
+                id="badge-extras"
+                class="hidden inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs sm:text-sm font-semibold text-amber-300 tabular-nums"
+              ></span>
+            </div>
+
+            <!-- Barra de progresso -->
+            <div class="mt-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-stone-800">
+              <div
+                id="progresso-barra"
+                class="h-full rounded-full bg-rose-500 transition-all duration-300"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Botão Principal -->
+          <button
+            type="button"
+            id="btn-finalizar"
+            class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-stone-100 hover:bg-white active:scale-[0.98] px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold text-stone-950 transition shadow-lg"
+          >
+            <span>Finalizar Seleção</span>
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== LIGHTBOX (TELA CHEIA) ==================== -->
+  <div
+    id="lightbox"
+    class="hidden fixed inset-0 z-50 flex flex-col bg-black/96 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Visualização da foto em tela cheia"
+  >
+    <!-- Topo do Lightbox -->
+    <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/10 bg-black/50">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="lb-nome" class="font-mono text-sm sm:text-base font-medium text-stone-100 truncate"></span>
+        <span id="lb-posicao" class="text-xs text-stone-400 tabular-nums shrink-0"></span>
+      </div>
+
+      <button
+        type="button"
+        id="lb-fechar"
+        class="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-stone-200 hover:bg-white/15 transition"
+        aria-label="Fechar visualização"
+      >
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Área Central da Foto (com suporte a swipe e proteção) -->
+    <div
+      id="lb-stage"
+      class="protected-photo-area relative flex-1 flex items-center justify-center overflow-hidden px-3 sm:px-16 py-3"
+    >
+      <!-- Botão Anterior -->
+      <button
+        type="button"
+        id="lb-anterior"
+        class="absolute left-2 sm:left-5 z-20 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white hover:bg-black/90 active:scale-95 transition backdrop-blur-sm"
+        aria-label="Foto anterior"
+      >
+        <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+      </button>
+
+      <!-- Container da Imagem + Marca d'água -->
+      <div class="relative flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-lg">
+        <img
+          id="lb-imagem"
+          src=""
+          alt=""
+          draggable="false"
+          class="protected-photo-img max-h-[58vh] sm:max-h-[66vh] max-w-full w-auto h-auto object-contain select-none"
+        />
+        <div id="lb-watermark" class="watermark-layer watermark-lightbox" aria-hidden="true"></div>
+      </div>
+
+      <!-- Botão Próxima -->
+      <button
+        type="button"
+        id="lb-proxima"
+        class="absolute right-2 sm:right-5 z-20 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white hover:bg-black/90 active:scale-95 transition backdrop-blur-sm"
+        aria-label="Próxima foto"
+      >
+        <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Painel Inferior do Lightbox: Ação de Selecionar + Observação -->
+    <div class="border-t border-white/10 bg-gallery-surface/95 px-4 sm:px-6 pt-3.5 pb-safe">
+      <div class="mx-auto max-w-3xl flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="lb-observacao" class="text-xs font-medium text-stone-300">
+              Observação para edição <span class="text-stone-500">(opcional)</span>
+            </label>
+            <span id="lb-obs-status" class="text-[11px] text-emerald-400 opacity-0 transition-opacity duration-200">
+              Salvo automaticamente
+            </span>
+          </div>
+          <input
+            id="lb-observacao"
+            type="text"
+            maxlength="240"
+            placeholder="Ex.: deixar em P&B, suavizar detalhe..."
+            class="editorial-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+          />
+        </div>
+
+        <button
+          type="button"
+          id="lb-btn-selecionar"
+          class="w-full sm:w-auto sm:min-w-[220px] inline-flex items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-sm font-semibold transition active:scale-[0.98] shadow-lg"
+        ></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMAÇÃO E WHATSAPP ==================== -->
+  <div
+    id="modal-finalizar"
+    class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-titulo"
+  >
+    <div class="w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-gallery-border bg-gallery-surface shadow-2xl animate-fade-in overflow-hidden">
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gallery-border">
+        <div>
+          <p id="modal-fotografo" class="text-[11px] uppercase tracking-[0.2em] text-stone-400"></p>
+          <h2 id="modal-titulo" class="font-serif text-2xl font-medium text-stone-100">Confirmar Seleção</h2>
+        </div>
+        <button
+          type="button"
+          id="modal-fechar"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-gallery-border bg-gallery-elevated text-stone-300 hover:text-white transition"
+          aria-label="Fechar resumo"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Conteúdo Rolável -->
+      <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <!-- Cards de Resumo -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl border border-gallery-border bg-gallery-elevated/80 p-3.5">
+            <p class="text-xs text-stone-400">Fotos selecionadas</p>
+            <p id="resumo-total" class="mt-1 text-2xl font-semibold text-stone-100 tabular-nums">0</p>
+            <p id="resumo-pacote" class="mt-0.5 text-[11px] text-stone-400"></p>
+          </div>
+
+          <div id="card-resumo-extras" class="rounded-xl border border-gallery-border bg-gallery-elevated/80 p-3.5">
+            <p class="text-xs text-stone-400">Fotos extras</p>
+            <p id="resumo-extras-qtd" class="mt-1 text-2xl font-semibold text-stone-100 tabular-nums">0</p>
+            <p id="resumo-extras-valor" class="mt-0.5 text-[11px] text-emerald-400">Dentro do pacote</p>
+          </div>
+        </div>
+
+        <!-- Observações adicionadas -->
+        <div id="bloco-resumo-obs" class="hidden rounded-xl border border-gallery-border bg-gallery-bg/70 p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-300 mb-2">
+            Observações para edição
+          </h3>
+          <ul id="lista-resumo-obs" class="space-y-1.5 text-xs text-stone-300"></ul>
+        </div>
+
+        <!-- Prévia da Lista para Lightroom -->
+        <div class="rounded-xl border border-gallery-border bg-gallery-bg/70 p-4">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-300">
+              Lista para filtro (Lightroom)
+            </h3>
+            <span id="resumo-count-codigos" class="text-[11px] text-stone-500"></span>
+          </div>
+          <p
+            id="resumo-lightroom"
+            class="font-mono text-xs leading-relaxed text-stone-300 break-words select-all bg-gallery-surface/90 rounded-lg p-3 border border-gallery-border/70 max-h-28 overflow-y-auto"
+          ></p>
+        </div>
+
+        <!-- Prévia completa da mensagem do WhatsApp -->
+        <details class="group rounded-xl border border-gallery-border bg-gallery-bg/50">
+          <summary class="cursor-pointer list-none flex items-center justify-between px-4 py-3 text-xs font-medium text-stone-300 hover:text-stone-100 transition">
+            <span>Ver mensagem completa do WhatsApp</span>
+            <svg class="h-4 w-4 text-stone-400 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </summary>
+          <pre
+            id="previa-mensagem-whatsapp"
+            class="px-4 pb-4 pt-1 text-xs leading-relaxed text-stone-300 whitespace-pre-wrap font-sans border-t border-gallery-border/60 max-h-48 overflow-y-auto"
+          ></pre>
+        </details>
+      </div>
+
+      <!-- Ações do Modal -->
+      <div class="border-t border-gallery-border bg-gallery-surface px-5 sm:px-6 pt-4 pb-safe space-y-2.5">
+        <a
+          id="btn-enviar-whatsapp"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] px-5 py-3.5 text-sm font-semibold text-white transition shadow-lg shadow-emerald-950/50"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.031 2C6.506 2 2.012 6.494 2.012 12.019c0 1.766.461 3.49 1.337 5.012L2 22l5.107-1.339a9.97 9.97 0 004.924 1.298h.004c5.524 0 10.019-4.494 10.019-10.019 0-2.677-1.042-5.194-2.936-7.087A9.956 9.956 0 0012.031 2zm5.826 14.219c-.246.693-1.434 1.324-1.99 1.404-.51.076-1.155.108-1.864-.118-.43-.137-.983-.32-1.69-.625-2.976-1.285-4.918-4.293-5.067-4.491-.148-.198-1.209-1.609-1.209-3.07 0-1.461.765-2.18 1.036-2.478.271-.298.592-.372.79-.372.198 0 .395.002.568.011.182.009.427-.069.668.51.246.593.839 2.054.913 2.203.074.149.124.322.025.52-.099.198-.148.322-.296.495-.148.174-.312.388-.445.521-.149.148-.304.309-.13.607.173.297.771 1.272 1.656 2.06 1.138 1.015 2.097 1.33 2.394 1.478.297.149.47.124.643-.074.173-.198.742-.867.94-1.164.198-.298.395-.248.667-.149.272.099 1.73.816 2.027.965.296.148.494.222.568.346.074.124.074.718-.172 1.411z" />
+          </svg>
+          <span>Enviar Seleção no WhatsApp</span>
+        </a>
+
+        <button
+          type="button"
+          id="btn-copiar-lista"
+          class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-gallery-border bg-gallery-elevated hover:bg-stone-800 active:scale-[0.99] px-5 py-3 text-sm font-medium text-stone-200 transition"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+          </svg>
+          <span id="txt-copiar-lista">Copiar Lista de Fotos</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-all duration-200 -translate-y-2"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="rounded-full border border-stone-700 bg-stone-900/95 px-4 py-2 text-xs sm:text-sm font-medium text-stone-100 shadow-2xl backdrop-blur-md">
+      <span id="toast-texto"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ============================================================
+      // 1. CONFIGURAÇÃO E UTILITÁRIOS
+      // ============================================================
+      const CONFIG_PADRAO = {
+        nomeFotografo: "Fábio Sousas Fotografia",
+        nomeCliente: "Ensaio Exemplo",
+        senhaGaleria: "",
+        whatsappNumero: "5562999999999",
+        pacoteIncluso: 15,
+        valorFotoExtra: 15,
+        textoMarcaDagua: "PRÉVIA • NÃO COPIAR",
+      };
+
+      const CONFIG = Object.assign({}, CONFIG_PADRAO, window.CONFIG || {});
+      const LISTA_FOTOS = Array.isArray(window.LISTA_FOTOS) ? window.LISTA_FOTOS : [];
+
+      function slugify(texto) {
+        return String(texto || "ensaio")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "ensaio";
+      }
+
+      function removerExtensao(nomeArquivo) {
+        return String(nomeArquivo || "").replace(/\.[^/.]+$/, "");
+      }
+
+      function formatarMoeda(valor) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
+      }
+
+      function escaparHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function caminhoFoto(nomeArquivo) {
+        return "fotos/" + encodeURIComponent(nomeArquivo);
+      }
+
+      function criarMarkupMarcaDagua(texto) {
+        const seguro = escaparHTML(texto || "PRÉVIA • NÃO COPIAR");
+        const linha = `<span>${seguro}</span><span>${seguro}</span><span>${seguro}</span>`;
+        return `
+          <div class="watermark-row">${linha}</div>
+          <div class="watermark-row">${linha}</div>
+          <div class="watermark-row">${linha}</div>
+        `;
+      }
+
+      // Chave única de persistência por ensaio
+      const STORAGE_KEY = `galeria_selecao_v1_${slugify(CONFIG.nomeFotografo)}_${slugify(CONFIG.nomeCliente)}`;
+      const AUTH_SESSION_KEY = `${STORAGE_KEY}_auth`;
+
+      // ============================================================
+      // 2. ESTADO DA APLICAÇÃO + LOCALSTORAGE SEGURO
+      // ============================================================
+      const estado = {
+        selecionadas: new Set(),
+        observacoes: {},
+        filtro: "todas", // "todas" | "selecionadas" | "nao-selecionadas"
+        lightboxLista: [],
+        lightboxIndice: -1,
+      };
+
+      function carregarEstadoSalvo() {
+        try {
+          const salvo = localStorage.getItem(STORAGE_KEY);
+          if (!salvo) return;
+          const parsed = JSON.parse(salvo);
+          const fotosValidas = new Set(LISTA_FOTOS);
+
+          if (Array.isArray(parsed.selecionadas)) {
+            parsed.selecionadas.forEach((foto) => {
+              if (fotosValidas.has(foto)) estado.selecionadas.add(foto);
+            });
+          }
+
+          if (parsed.observacoes && typeof parsed.observacoes === "object") {
+            Object.keys(parsed.observacoes).forEach((foto) => {
+              if (fotosValidas.has(foto) && typeof parsed.observacoes[foto] === "string") {
+                const texto = parsed.observacoes[foto].trim();
+                if (texto) estado.observacoes[foto] = parsed.observacoes[foto];
+              }
+            });
+          }
+        } catch (err) {
+          console.warn("Não foi possível carregar o estado salvo:", err);
+        }
+      }
+
+      function salvarEstado() {
+        try {
+          const payload = {
+            selecionadas: Array.from(estado.selecionadas),
+            observacoes: estado.observacoes,
+            atualizadoEm: new Date().toISOString(),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn("Não foi possível salvar no localStorage:", err);
+        }
+      }
+
+      function estaAutenticadoNaSessao() {
+        const senhaConfig = String(CONFIG.senhaGaleria || "").trim();
+        if (!senhaConfig) return true;
+        try {
+          return sessionStorage.getItem(AUTH_SESSION_KEY) === senhaConfig;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function registrarAutenticacaoNaSessao() {
+        try {
+          sessionStorage.setItem(AUTH_SESSION_KEY, String(CONFIG.senhaGaleria || "").trim());
+        } catch (_) {
+          // Ignora se sessionStorage não estiver disponível
+        }
+      }
+
+      // ============================================================
+      // 3. REFERÊNCIAS DO DOM
+      // ============================================================
+      const el = {
+        telaAcesso: document.getElementById("tela-acesso"),
+        capaBackdrop: document.getElementById("capa-backdrop"),
+        acessoFotografo: document.getElementById("acesso-fotografo"),
+        acessoCliente: document.getElementById("acesso-cliente"),
+        formAcesso: document.getElementById("form-acesso"),
+        inputSenha: document.getElementById("input-senha"),
+        btnToggleSenha: document.getElementById("btn-toggle-senha"),
+        iconeOlhoAbrir: document.getElementById("icone-olho-abrir"),
+        iconeOlhoFechar: document.getElementById("icone-olho-fechar"),
+        erroSenha: document.getElementById("erro-senha"),
+
+        appGaleria: document.getElementById("app-galeria"),
+        headerFotografo: document.getElementById("header-fotografo"),
+        headerCliente: document.getElementById("header-cliente"),
+        badgePacoteInfo: document.getElementById("badge-pacote-info"),
+
+        filtroTabs: document.querySelectorAll(".filtro-tab"),
+        countTodas: document.getElementById("count-todas"),
+        countSelecionadas: document.getElementById("count-selecionadas"),
+        countNaoSelecionadas: document.getElementById("count-nao-selecionadas"),
+
+        gridFotos: document.getElementById("grid-fotos"),
+        estadoVazio: document.getElementById("estado-vazio"),
+        vazioTitulo: document.getElementById("vazio-titulo"),
+        vazioSubtitulo: document.getElementById("vazio-subtitulo"),
+        btnVerTodas: document.getElementById("btn-ver-todas"),
+
+        contadorPacote: document.getElementById("contador-pacote"),
+        badgeExtras: document.getElementById("badge-extras"),
+        progressoBarra: document.getElementById("progresso-barra"),
+        btnFinalizar: document.getElementById("btn-finalizar"),
+
+        lightbox: document.getElementById("lightbox"),
+        lbStage: document.getElementById("lb-stage"),
+        lbNome: document.getElementById("lb-nome"),
+        lbPosicao: document.getElementById("lb-posicao"),
+        lbFechar: document.getElementById("lb-fechar"),
+        lbAnterior: document.getElementById("lb-anterior"),
+        lbProxima: document.getElementById("lb-proxima"),
+        lbImagem: document.getElementById("lb-imagem"),
+        lbWatermark: document.getElementById("lb-watermark"),
+        lbObservacao: document.getElementById("lb-observacao"),
+        lbObsStatus: document.getElementById("lb-obs-status"),
+        lbBtnSelecionar: document.getElementById("lb-btn-selecionar"),
+
+        modalFinalizar: document.getElementById("modal-finalizar"),
+        modalFotografo: document.getElementById("modal-fotografo"),
+        modalFechar: document.getElementById("modal-fechar"),
+        resumoTotal: document.getElementById("resumo-total"),
+        resumoPacote: document.getElementById("resumo-pacote"),
+        cardResumoExtras: document.getElementById("card-resumo-extras"),
+        resumoExtrasQtd: document.getElementById("resumo-extras-qtd"),
+        resumoExtrasValor: document.getElementById("resumo-extras-valor"),
+        blocoResumoObs: document.getElementById("bloco-resumo-obs"),
+        listaResumoObs: document.getElementById("lista-resumo-obs"),
+        resumoCountCodigos: document.getElementById("resumo-count-codigos"),
+        resumoLightroom: document.getElementById("resumo-lightroom"),
+        previaMensagemWhatsapp: document.getElementById("previa-mensagem-whatsapp"),
+        btnEnviarWhatsapp: document.getElementById("btn-enviar-whatsapp"),
+        btnCopiarLista: document.getElementById("btn-copiar-lista"),
+        txtCopiarLista: document.getElementById("txt-copiar-lista"),
+
+        toast: document.getElementById("toast"),
+        toastTexto: document.getElementById("toast-texto"),
+      };
+
+      // ============================================================
+      // 4. TOAST DE FEEDBACK
+      // ============================================================
+      let toastTimer = null;
+      function mostrarToast(mensagem) {
+        el.toastTexto.textContent = mensagem;
+        el.toast.classList.remove("opacity-0", "-translate-y-2");
+        el.toast.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add("opacity-0", "-translate-y-2");
+          el.toast.classList.remove("opacity-100", "translate-y-0");
+        }, 2400);
+      }
+
+      // ============================================================
+      // 5. PROTEÇÃO CONTRA CLIQUE DIREITO E ARRASTE NAS FOTOS
+      // ============================================================
+      document.addEventListener("contextmenu", (event) => {
+        if (event.target.closest(".protected-photo-area") || event.target.tagName === "IMG") {
+          event.preventDefault();
+        }
+      });
+
+      document.addEventListener("dragstart", (event) => {
+        if (event.target.tagName === "IMG" || event.target.closest(".protected-photo-area")) {
+          event.preventDefault();
+        }
+      });
+
+      // ============================================================
+      // 6. CÁLCULOS DE PACOTE, EXTRAS E MENSAGEM DO WHATSAPP
+      // ============================================================
+      function obterMetricasSelecao() {
+        const pacote = Math.max(0, Number(CONFIG.pacoteIncluso) || 0);
+        const valorUnitario = Math.max(0, Number(CONFIG.valorFotoExtra) || 0);
+        const total = estado.selecionadas.size;
+        const extras = Math.max(0, total - pacote);
+        const valorExtras = extras * valorUnitario;
+        return { total, pacote, extras, valorUnitario, valorExtras };
+      }
+
+      function obterFotosSelecionadasOrdenadas() {
+        return LISTA_FOTOS.filter((foto) => estado.selecionadas.has(foto));
+      }
+
+      function obterFotosFiltradas() {
+        if (estado.filtro === "selecionadas") {
+          return LISTA_FOTOS.filter((foto) => estado.selecionadas.has(foto));
+        }
+        if (estado.filtro === "nao-selecionadas") {
+          return LISTA_FOTOS.filter((foto) => !estado.selecionadas.has(foto));
+        }
+        return LISTA_FOTOS.slice();
+      }
+
+      function montarMensagemWhatsApp() {
+        const selecionadas = obterFotosSelecionadasOrdenadas();
+        const { total, pacote, extras, valorExtras } = obterMetricasSelecao();
+        const codigosLightroom = selecionadas.map(removerExtensao).join(", ");
+
+        const linhas = [
+          `Olá! Finalizei a seleção de fotos do ensaio *${CONFIG.nomeCliente}* 📸`,
+          "",
+          "*Resumo da Seleção:*",
+          `• Total selecionadas: ${total} ${total === 1 ? "foto" : "fotos"}`,
+          `• Pacote contratado: ${pacote} ${pacote === 1 ? "foto" : "fotos"}`,
+        ];
+
+        if (extras > 0) {
+          linhas.push(
+            `• Fotos extras: +${extras} ${extras === 1 ? "foto extra" : "fotos extras"} (${formatarMoeda(valorExtras)})`
+          );
+        } else {
+          linhas.push("• Fotos extras: nenhuma (dentro do pacote)");
+        }
+
+        const fotosComObs = selecionadas
+          .map((foto) => ({
+            codigo: removerExtensao(foto),
+            obs: (estado.observacoes[foto] || "").trim(),
+          }))
+          .filter((item) => item.obs.length > 0);
+
+        if (fotosComObs.length > 0) {
+          linhas.push("", "*Observações para edição:*");
+          fotosComObs.forEach((item) => {
+            linhas.push(`• ${item.codigo}: ${item.obs}`);
+          });
+        }
+
+        linhas.push(
+          "",
+          "*Lista para filtro (Lightroom):*",
+          codigosLightroom
+        );
+
+        return {
+          mensagem: linhas.join("\n"),
+          codigosLightroom,
+          fotosComObs,
+        };
+      }
+
+      // ============================================================
+      // 7. RENDERIZAÇÃO DA GRADE, FILTROS E BARRA INFERIOR
+      // ============================================================
+      function atualizarAbasFiltro() {
+        const total = LISTA_FOTOS.length;
+        const selecionadas = estado.selecionadas.size;
+        const naoSelecionadas = total - selecionadas;
+
+        el.countTodas.textContent = total;
+        el.countSelecionadas.textContent = selecionadas;
+        el.countNaoSelecionadas.textContent = naoSelecionadas;
+
+        el.filtroTabs.forEach((tab) => {
+          const ativo = tab.dataset.filtro === estado.filtro;
+          tab.setAttribute("aria-selected", ativo ? "true" : "false");
+          if (ativo) {
+            tab.className =
+              "filtro-tab shrink-0 rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-medium transition border border-stone-200 bg-stone-100 text-stone-950 shadow-sm";
+          } else {
+            tab.className =
+              "filtro-tab shrink-0 rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-medium transition border border-gallery-border bg-gallery-surface text-stone-300 hover:border-stone-600 hover:text-white";
+          }
+        });
+      }
+
+      function atualizarBarraInferior() {
+        const { total, pacote, extras, valorExtras } = obterMetricasSelecao();
+
+        el.contadorPacote.textContent = `${total} de ${pacote} fotos do pacote`;
+
+        const percentual = pacote > 0 ? Math.min(100, (total / pacote) * 100) : total > 0 ? 100 : 0;
+        el.progressoBarra.style.width = `${percentual}%`;
+
+        if (extras > 0) {
+          const labelExtra = extras === 1 ? "foto extra" : "fotos extras";
+          el.badgeExtras.textContent = `+${extras} ${labelExtra} (${formatarMoeda(valorExtras)})`;
+          el.badgeExtras.classList.remove("hidden");
+          el.progressoBarra.classList.remove("bg-rose-500");
+          el.progressoBarra.classList.add("bg-amber-400");
+        } else {
+          el.badgeExtras.classList.add("hidden");
+          el.badgeExtras.textContent = "";
+          el.progressoBarra.classList.remove("bg-amber-400");
+          el.progressoBarra.classList.add("bg-rose-500");
+        }
+      }
+
+      function renderizarGrade() {
+        atualizarAbasFiltro();
+        atualizarBarraInferior();
+
+        const fotos = obterFotosFiltradas();
+        el.gridFotos.innerHTML = "";
+
+        if (fotos.length === 0) {
+          el.estadoVazio.classList.remove("hidden");
+          if (LISTA_FOTOS.length === 0) {
+            el.vazioTitulo.textContent = "Nenhuma foto encontrada na pasta fotos/";
+            el.vazioSubtitulo.textContent =
+              "Adicione suas imagens na pasta fotos/ e execute atualizar-fotos.py para atualizar fotos.js.";
+            el.btnVerTodas.classList.add("hidden");
+          } else if (estado.filtro === "selecionadas") {
+            el.vazioTitulo.textContent = "Nenhuma foto selecionada ainda";
+            el.vazioSubtitulo.textContent =
+              "Toque no coração das suas fotos favoritas para montar sua seleção.";
+            el.btnVerTodas.classList.remove("hidden");
+          } else {
+            el.vazioTitulo.textContent = "Você já selecionou todas as fotos!";
+            el.vazioSubtitulo.textContent =
+              "Todas as fotos deste ensaio estão marcadas como selecionadas.";
+            el.btnVerTodas.classList.remove("hidden");
+          }
+          return;
+        }
+
+        el.estadoVazio.classList.add("hidden");
+        const watermarkHTML = criarMarkupMarcaDagua(CONFIG.textoMarcaDagua);
+        const fragment = document.createDocumentFragment();
+
+        fotos.forEach((nomeArquivo) => {
+          const selecionada = estado.selecionadas.has(nomeArquivo);
+          const codigo = removerExtensao(nomeArquivo);
+          const temObs = Boolean((estado.observacoes[nomeArquivo] || "").trim());
+
+          const card = document.createElement("article");
+          card.dataset.foto = nomeArquivo;
+          card.className = [
+            "protected-photo-area group relative overflow-hidden rounded-xl bg-gallery-surface cursor-pointer transition-all duration-200",
+            selecionada
+              ? "ring-2 ring-rose-500 border border-rose-500/80 shadow-lg shadow-rose-950/35"
+              : "border border-gallery-border hover:border-stone-600",
+          ].join(" ");
+
+          card.innerHTML = `
+            <div class="relative aspect-[4/5] w-full overflow-hidden bg-neutral-900">
+              <img
+                src="${caminhoFoto(nomeArquivo)}"
+                alt="Foto ${escaparHTML(codigo)}"
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+                class="protected-photo-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+
+              <!-- Marca d'água diagonal -->
+              <div class="watermark-layer watermark-grid" aria-hidden="true">
+                ${watermarkHTML}
+              </div>
+
+              <!-- Gradientes sutis para leitura de ícones e nome do arquivo -->
+              <div class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent z-10"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/30 to-transparent z-10"></div>
+
+              <!-- Indicador discreto de observação -->
+              ${
+                temObs
+                  ? `<span
+                      title="Possui observação para edição"
+                      class="pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-black/70 px-2 py-1 text-[10px] font-medium text-sky-300 backdrop-blur-sm"
+                    >
+                      <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                      </svg>
+                      <span class="hidden sm:inline">Nota</span>
+                    </span>`
+                  : ""
+              }
+
+              <!-- Botão grande de seleção (fácil de tocar no celular: 44x44px) -->
+              <button
+                type="button"
+                data-acao="toggle-selecao"
+                aria-label="${selecionada ? "Remover seleção da foto" : "Selecionar foto"} ${escaparHTML(codigo)}"
+                aria-pressed="${selecionada ? "true" : "false"}"
+                class="btn-select-card absolute top-2 right-2 z-20 flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-200 active:scale-90 ${
+                  selecionada
+                    ? "border-rose-400 bg-rose-500 text-white shadow-lg shadow-rose-600/40"
+                    : "border-white/25 bg-black/55 text-white/90 hover:bg-black/80 hover:border-white/50 backdrop-blur-sm"
+                }"
+              >
+                ${
+                  selecionada
+                    ? `<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                      </svg>`
+                    : `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                      </svg>`
+                }
+              </button>
+
+              <!-- Nome discreto do arquivo no canto inferior -->
+              <div class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2">
+                <span class="rounded-md bg-black/60 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wide text-stone-200 backdrop-blur-sm">
+                  ${escaparHTML(codigo)}
+                </span>
+                ${
+                  selecionada
+                    ? `<span class="inline-flex items-center gap-1 rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                        <span class="hidden sm:inline">Selecionada</span>
+                      </span>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+
+          // Clique no botão de seleção
+          const btnSelect = card.querySelector('[data-acao="toggle-selecao"]');
+          btnSelect.addEventListener("click", (e) => {
+            e.stopPropagation();
+            alternarSelecao(nomeArquivo, btnSelect);
+          });
+
+          // Clique no card abre Lightbox
+          card.addEventListener("click", () => {
+            abrirLightbox(nomeArquivo);
+          });
+
+          fragment.appendChild(card);
+        });
+
+        el.gridFotos.appendChild(fragment);
+      }
+
+      function alternarSelecao(nomeArquivo, botaoAnimar) {
+        if (estado.selecionadas.has(nomeArquivo)) {
+          estado.selecionadas.delete(nomeArquivo);
+        } else {
+          estado.selecionadas.add(nomeArquivo);
+        }
+
+        salvarEstado();
+
+        // Se estamos na aba "todas" e só alterando um card, re-renderizar é rápido e mantém tudo 100% sincronizado
+        renderizarGrade();
+
+        if (botaoAnimar) {
+          const novoCard = el.gridFotos.querySelector(`[data-foto="${CSS.escape(nomeArquivo)}"] .btn-select-card`);
+          if (novoCard) {
+            novoCard.classList.add("animate-heart-pop");
+            setTimeout(() => novoCard.classList.remove("animate-heart-pop"), 300);
+          }
+        }
+
+        // Atualiza botão do Lightbox se ele estiver aberto nessa foto
+        if (estado.lightboxIndice >= 0) {
+          atualizarBotaoLightbox();
+        }
+      }
+
+      // ============================================================
+      // 8. LIGHTBOX (TELA CHEIA + TECLADO + SWIPE + OBSERVAÇÃO)
+      // ============================================================
+      function abrirLightbox(nomeArquivo) {
+        const listaVisivel = obterFotosFiltradas();
+        const indice = listaVisivel.indexOf(nomeArquivo);
+        estado.lightboxLista = listaVisivel.length ? listaVisivel : LISTA_FOTOS.slice();
+        estado.lightboxIndice = indice >= 0 ? indice : Math.max(0, estado.lightboxLista.indexOf(nomeArquivo));
+
+        el.lbWatermark.innerHTML = criarMarkupMarcaDagua(CONFIG.textoMarcaDagua);
+        atualizarConteudoLightbox();
+
+        el.lightbox.classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+      }
+
+      function fecharLightbox() {
+        el.lightbox.classList.add("hidden");
+        estado.lightboxIndice = -1;
+        document.body.style.overflow = "";
+        renderizarGrade();
+      }
+
+      function obterFotoAtualLightbox() {
+        if (estado.lightboxIndice < 0 || estado.lightboxIndice >= estado.lightboxLista.length) {
+          return null;
+        }
+        return estado.lightboxLista[estado.lightboxIndice];
+      }
+
+      function atualizarBotaoLightbox() {
+        const foto = obterFotoAtualLightbox();
+        if (!foto) return;
+        const selecionada = estado.selecionadas.has(foto);
+
+        if (selecionada) {
+          el.lbBtnSelecionar.className =
+            "w-full sm:w-auto sm:min-w-[220px] inline-flex items-center justify-center gap-2.5 rounded-xl border border-rose-400/70 bg-rose-500 hover:bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition active:scale-[0.98] shadow-lg shadow-rose-950/50";
+          el.lbBtnSelecionar.innerHTML = `
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+            </svg>
+            <span>Remover Seleção</span>
+          `;
+        } else {
+          el.lbBtnSelecionar.className =
+            "w-full sm:w-auto sm:min-w-[220px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-stone-100 hover:bg-white px-5 py-3 text-sm font-semibold text-stone-950 transition active:scale-[0.98] shadow-lg";
+          el.lbBtnSelecionar.innerHTML = `
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+            </svg>
+            <span>Selecionar Foto</span>
+          `;
+        }
+      }
+
+      function atualizarConteudoLightbox() {
+        const foto = obterFotoAtualLightbox();
+        if (!foto) return;
+
+        const codigo = removerExtensao(foto);
+        el.lbNome.textContent = codigo;
+        el.lbPosicao.textContent = `${estado.lightboxIndice + 1} de ${estado.lightboxLista.length}`;
+        el.lbImagem.src = caminhoFoto(foto);
+        el.lbImagem.alt = `Foto ${codigo}`;
+
+        el.lbObservacao.value = estado.observacoes[foto] || "";
+        el.lbObsStatus.classList.add("opacity-0");
+
+        const unica = estado.lightboxLista.length <= 1;
+        el.lbAnterior.classList.toggle("hidden", unica);
+        el.lbProxima.classList.toggle("hidden", unica);
+
+        atualizarBotaoLightbox();
+      }
+
+      function navegarLightbox(delta) {
+        if (estado.lightboxLista.length <= 1) return;
+        const total = estado.lightboxLista.length;
+        estado.lightboxIndice = (estado.lightboxIndice + delta + total) % total;
+        atualizarConteudoLightbox();
+      }
+
+      // Auto-salvamento de observação no Lightbox
+      let obsStatusTimer = null;
+      el.lbObservacao.addEventListener("input", () => {
+        const foto = obterFotoAtualLightbox();
+        if (!foto) return;
+
+        const valor = el.lbObservacao.value;
+        if (valor.trim()) {
+          estado.observacoes[foto] = valor;
+        } else {
+          delete estado.observacoes[foto];
+        }
+        salvarEstado();
+
+        el.lbObsStatus.classList.remove("opacity-0");
+        clearTimeout(obsStatusTimer);
+        obsStatusTimer = setTimeout(() => {
+          el.lbObsStatus.classList.add("opacity-0");
+        }, 1600);
+      });
+
+      el.lbBtnSelecionar.addEventListener("click", () => {
+        const foto = obterFotoAtualLightbox();
+        if (!foto) return;
+        alternarSelecao(foto);
+      });
+
+      el.lbFechar.addEventListener("click", fecharLightbox);
+      el.lbAnterior.addEventListener("click", () => navegarLightbox(-1));
+      el.lbProxima.addEventListener("click", () => navegarLightbox(1));
+
+      // Fechar ao clicar fora da foto no stage
+      el.lbStage.addEventListener("click", (event) => {
+        if (event.target === el.lbStage) {
+          fecharLightbox();
+        }
+      });
+
+      // Swipe no celular dentro do Lightbox
+      let touchStartX = 0;
+      let touchStartY = 0;
+      el.lbStage.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      el.lbStage.addEventListener(
+        "touchend",
+        (e) => {
+          if (!e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) navegarLightbox(1);
+            else navegarLightbox(-1);
+          }
+        },
+        { passive: true }
+      );
+
+      // Navegação por teclado (PC)
+      document.addEventListener("keydown", (event) => {
+        const lightboxAberto = !el.lightbox.classList.contains("hidden");
+        const modalAberto = !el.modalFinalizar.classList.contains("hidden");
+        const digitando =
+          document.activeElement &&
+          (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA");
+
+        if (event.key === "Escape") {
+          if (modalAberto) fecharModalFinalizar();
+          else if (lightboxAberto) fecharLightbox();
+          return;
+        }
+
+        if (lightboxAberto && !digitando) {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            navegarLightbox(-1);
+          } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            navegarLightbox(1);
+          }
+        }
+      });
+
+      // ============================================================
+      // 9. MODAL DE CONFIRMAÇÃO E ENVIO NO WHATSAPP
+      // ============================================================
+      let ultimaMensagemGerada = "";
+
+      function abrirModalFinalizar() {
+        const { total, pacote, extras, valorExtras } = obterMetricasSelecao();
+
+        if (total === 0) {
+          mostrarToast("Selecione pelo menos uma foto antes de finalizar.");
+          return;
+        }
+
+        const { mensagem, codigosLightroom, fotosComObs } = montarMensagemWhatsApp();
+        ultimaMensagemGerada = mensagem;
+
+        el.modalFotografo.textContent = `${CONFIG.nomeFotografo} • ${CONFIG.nomeCliente}`;
+        el.resumoTotal.textContent = `${total} ${total === 1 ? "foto" : "fotos"}`;
+        el.resumoPacote.textContent = `Pacote inclui ${pacote} ${pacote === 1 ? "foto" : "fotos"}`;
+
+        if (extras > 0) {
+          el.cardResumoExtras.className =
+            "rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5";
+          el.resumoExtrasQtd.className = "mt-1 text-2xl font-semibold text-amber-300 tabular-nums";
+          el.resumoExtrasQtd.textContent = `+${extras}`;
+          el.resumoExtrasValor.className = "mt-0.5 text-xs font-semibold text-amber-200";
+          el.resumoExtrasValor.textContent = `Adicional: ${formatarMoeda(valorExtras)}`;
+        } else {
+          el.cardResumoExtras.className =
+            "rounded-xl border border-gallery-border bg-gallery-elevated/80 p-3.5";
+          el.resumoExtrasQtd.className = "mt-1 text-2xl font-semibold text-stone-100 tabular-nums";
+          el.resumoExtrasQtd.textContent = "0";
+          el.resumoExtrasValor.className = "mt-0.5 text-[11px] text-emerald-400";
+          el.resumoExtrasValor.textContent = "Dentro do pacote (sem adicional)";
+        }
+
+        // Observações
+        if (fotosComObs.length > 0) {
+          el.blocoResumoObs.classList.remove("hidden");
+          el.listaResumoObs.innerHTML = fotosComObs
+            .map(
+              (item) =>
+                `<li class="flex items-start gap-2"><span class="font-mono text-stone-200 shrink-0">${escaparHTML(item.codigo)}:</span><span class="text-stone-300">${escaparHTML(item.obs)}</span></li>`
+            )
+            .join("");
+        } else {
+          el.blocoResumoObs.classList.add("hidden");
+          el.listaResumoObs.innerHTML = "";
+        }
+
+        // Bloco Lightroom e prévia da mensagem
+        el.resumoCountCodigos.textContent = `${total} ${total === 1 ? "arquivo" : "arquivos"}`;
+        el.resumoLightroom.textContent = codigosLightroom;
+        el.previaMensagemWhatsapp.textContent = mensagem;
+
+        const numeroLimpo = String(CONFIG.whatsappNumero || "").replace(/\D/g, "");
+        const urlWhatsApp = `https://wa.me/${numeroLimpo}?text=${encodeURIComponent(mensagem)}`;
+        el.btnEnviarWhatsapp.href = urlWhatsApp;
+
+        el.txtCopiarLista.textContent = "Copiar Lista de Fotos";
+        el.modalFinalizar.classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+      }
+
+      function fecharModalFinalizar() {
+        el.modalFinalizar.classList.add("hidden");
+        document.body.style.overflow = "";
+      }
+
+      el.btnFinalizar.addEventListener("click", abrirModalFinalizar);
+      el.modalFechar.addEventListener("click", fecharModalFinalizar);
+      el.modalFinalizar.addEventListener("click", (event) => {
+        if (event.target === el.modalFinalizar) {
+          fecharModalFinalizar();
+        }
+      });
+
+      // Copiar Lista de Fotos (com fallback para file://)
+      async function copiarTexto(texto) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(texto);
+          return;
+        }
+        const area = document.createElement("textarea");
+        area.value = texto;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        document.execCommand("copy");
+        document.body.removeChild(area);
+      }
+
+      el.btnCopiarLista.addEventListener("click", async () => {
+        try {
+          await copiarTexto(ultimaMensagemGerada);
+          el.txtCopiarLista.textContent = "Lista copiada com sucesso!";
+          mostrarToast("Lista copiada para a área de transferência.");
+          setTimeout(() => {
+            el.txtCopiarLista.textContent = "Copiar Lista de Fotos";
+          }, 2500);
+        } catch (err) {
+          mostrarToast("Não foi possível copiar automaticamente.");
+        }
+      });
+
+      // ============================================================
+      // 10. EVENTOS DE FILTROS E TELA DE ACESSO
+      // ============================================================
+      el.filtroTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          estado.filtro = tab.dataset.filtro;
+          renderizarGrade();
+        });
+      });
+
+      el.btnVerTodas.addEventListener("click", () => {
+        estado.filtro = "todas";
+        renderizarGrade();
+      });
+
+      el.btnToggleSenha.addEventListener("click", () => {
+        const oculta = el.inputSenha.type === "password";
+        el.inputSenha.type = oculta ? "text" : "password";
+        el.iconeOlhoAbrir.classList.toggle("hidden", oculta);
+        el.iconeOlhoFechar.classList.toggle("hidden", !oculta);
+        el.inputSenha.focus();
+      });
+
+      el.formAcesso.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const digitada = el.inputSenha.value.trim();
+        const esperada = String(CONFIG.senhaGaleria || "").trim();
+
+        if (digitada === esperada) {
+          el.erroSenha.classList.add("hidden");
+          registrarAutenticacaoNaSessao();
+          el.telaAcesso.classList.add("hidden");
+          el.appGaleria.classList.remove("hidden");
+          renderizarGrade();
+        } else {
+          el.erroSenha.classList.remove("hidden");
+          el.inputSenha.focus();
+          el.inputSenha.select();
+        }
+      });
+
+      el.inputSenha.addEventListener("input", () => {
+        el.erroSenha.classList.add("hidden");
+      });
+
+      // ============================================================
+      // 11. INICIALIZAÇÃO
+      // ============================================================
+      function iniciar() {
+        document.title = `${CONFIG.nomeCliente} — ${CONFIG.nomeFotografo}`;
+
+        el.acessoFotografo.textContent = CONFIG.nomeFotografo;
+        el.acessoCliente.textContent = CONFIG.nomeCliente;
+        el.headerFotografo.textContent = CONFIG.nomeFotografo;
+        el.headerCliente.textContent = CONFIG.nomeCliente;
+        el.badgePacoteInfo.textContent = `Pacote: ${CONFIG.pacoteIncluso} fotos • Extra: ${formatarMoeda(CONFIG.valorFotoExtra)}`;
+
+        if (LISTA_FOTOS.length > 0) {
+          el.capaBackdrop.style.backgroundImage = `url("${caminhoFoto(LISTA_FOTOS[0])}")`;
+        }
+
+        carregarEstadoSalvo();
+
+        if (estaAutenticadoNaSessao()) {
+          el.telaAcesso.classList.add("hidden");
+          el.appGaleria.classList.remove("hidden");
+          renderizarGrade();
+        } else {
+          el.telaAcesso.classList.remove("hidden");
+          el.appGaleria.classList.add("hidden");
+          setTimeout(() => el.inputSenha.focus(), 100);
+        }
+      }
+
+      iniciar();
+    })();
+  </script>
+</body>
+</html>
