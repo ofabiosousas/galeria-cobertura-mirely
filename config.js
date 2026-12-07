@@ -20,11 +20,15 @@ window.CONFIG = {
   whatsappNumero: "5562992172744",
 
   // Quantidade de fotos incluídas no pacote contratado
-  pacoteIncluso: 15,
+  pacoteIncluso: 20,
 
   // Valor em reais (R$) de cada foto adicional acima do pacote
   valorFotoExtra: 15,
 
   // Texto da marca d'água diagonal translúcida exibida sobre as prévias
   textoMarcaDagua: "PRÉVIA • NÃO COPIAR",
+
+  // Aviso exibido para a cliente sobre o envio posterior em alta qualidade
+  avisoQualidade:
+    "As imagens exibidas aqui são prévias apenas para seleção. Após você finalizar e enviar sua escolha, todas as fotos selecionadas serão tratadas e entregues posteriormente em alta qualidade e sem marca d'água.",
 };

@@ -284,8 +284,8 @@
         </button>
       </form>
 
-      <p class="mt-6 text-center text-[11px] text-stone-500">
-        Galeria de Seleção de Fotos • Suas escolhas são salvas automaticamente
+      <p class="mt-6 text-center text-[11px] leading-relaxed text-stone-400">
+        As imagens desta galeria são prévias apenas para seleção. As fotos escolhidas serão entregues depois em alta qualidade e sem marca d'água.
       </p>
     </div>
   </section>
@@ -341,6 +341,22 @@
 
     <!-- Grade de Fotos -->
     <main class="flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-32 sm:pb-28">
+      <!-- Aviso sobre prévias e entrega posterior em alta qualidade -->
+      <div
+        id="banner-qualidade"
+        class="mb-4 flex items-start gap-3 rounded-xl border border-stone-800 bg-gallery-surface/90 px-3.5 py-3 text-xs sm:text-[13px] leading-relaxed text-stone-300"
+      >
+        <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-stone-700 bg-gallery-elevated text-amber-300">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-stone-100">Prévias para seleção • Entrega final em alta qualidade</p>
+          <p id="texto-aviso-qualidade" class="mt-0.5 text-stone-400"></p>
+        </div>
+      </div>
+
       <!-- Dica sutil de uso -->
       <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-xs text-stone-400 px-1">
         <p>Toque no coração para selecionar ou na foto para ampliar e adicionar observações.</p>
@@ -572,6 +588,14 @@
           <ul id="lista-resumo-obs" class="space-y-1.5 text-xs text-stone-300"></ul>
         </div>
 
+        <!-- Aviso de entrega em alta qualidade no modal -->
+        <div class="flex items-start gap-2.5 rounded-xl border border-stone-800 bg-gallery-bg/70 p-3.5 text-xs leading-relaxed text-stone-300">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+          </svg>
+          <p id="modal-aviso-qualidade" class="text-stone-300"></p>
+        </div>
+
         <!-- Prévia da Lista para Lightroom -->
         <div class="rounded-xl border border-gallery-border bg-gallery-bg/70 p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -657,6 +681,8 @@
         pacoteIncluso: 15,
         valorFotoExtra: 15,
         textoMarcaDagua: "PRÉVIA • NÃO COPIAR",
+        avisoQualidade:
+          "As imagens exibidas aqui são prévias apenas para seleção. Após você finalizar e enviar sua escolha, todas as fotos selecionadas serão tratadas e entregues posteriormente em alta qualidade e sem marca d'água.",
       };
 
       const CONFIG = Object.assign({}, CONFIG_PADRAO, window.CONFIG || {});
@@ -796,6 +822,8 @@
         headerFotografo: document.getElementById("header-fotografo"),
         headerCliente: document.getElementById("header-cliente"),
         badgePacoteInfo: document.getElementById("badge-pacote-info"),
+        textoAvisoQualidade: document.getElementById("texto-aviso-qualidade"),
+        modalAvisoQualidade: document.getElementById("modal-aviso-qualidade"),
 
         filtroTabs: document.querySelectorAll(".filtro-tab"),
         countTodas: document.getElementById("count-todas"),
@@ -1501,6 +1529,8 @@
         el.headerFotografo.textContent = CONFIG.nomeFotografo;
         el.headerCliente.textContent = CONFIG.nomeCliente;
         el.badgePacoteInfo.textContent = `Pacote: ${CONFIG.pacoteIncluso} fotos • Extra: ${formatarMoeda(CONFIG.valorFotoExtra)}`;
+        el.textoAvisoQualidade.textContent = CONFIG.avisoQualidade;
+        el.modalAvisoQualidade.textContent = CONFIG.avisoQualidade;
 
         if (LISTA_FOTOS.length > 0) {
           el.capaBackdrop.style.backgroundImage = `url("${caminhoFoto(LISTA_FOTOS[0])}")`;
